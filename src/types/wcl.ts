@@ -11,23 +11,30 @@ export interface CatalogParticipant {
   class: string;
   spec: string;
   role: "tank" | "healer" | "dps" | string;
-  ilvl: number;
+  ilvl?: number;
   dps: number;
-  hps: number;
-  talents: number[];
-  legendaries: number[];
+  hps?: number;
+  talents?: number[];
+  legendaries?: number[];
 }
 
 export interface CatalogFight {
   fight_uid: string;
   report_code: string;
   fight_id: number;
+  content_type?: "mplus" | "raid";
+  zone_id?: number;
   encounter_id: number;
   encounter_slug: string;
   keystone_level: number;
+  difficulty?: number;
   duration_ms: number;
   affixes: number[];
   deaths: number;
+  raid_size?: number;
+  avg_ilvl?: number;
+  total_dps?: number;
+  total_hps?: number;
   compressed_bytes: number;
   file_rel_path: string;
   gdrive_id: string;
@@ -38,6 +45,28 @@ export interface CatalogPayload {
   generated_at: string;
   total_fights: number;
   gdrive_folder_id: string;
+  fights: CatalogFight[];
+}
+
+export interface RaidZoneIndexEntry {
+  total: number;
+  by_boss: Record<string, number>;
+  by_difficulty: Record<string, number>;
+  boss_files: Record<string, string>;
+}
+
+export interface RaidsIndexPayload {
+  generated_at: string;
+  gdrive_folder_id: string;
+  total_fights: number;
+  zones: Record<string, RaidZoneIndexEntry>;
+}
+
+export interface RaidZonePayload {
+  generated_at: string;
+  zone_id: number;
+  boss_id?: number;
+  total_fights: number;
   fights: CatalogFight[];
 }
 

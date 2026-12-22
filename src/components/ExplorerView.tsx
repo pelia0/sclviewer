@@ -143,7 +143,7 @@ export function ExplorerView({ fights, onSelectFight }: ExplorerViewProps) {
     const specMeta = SPEC_BY_KEY[`${p.class}:${p.spec}`];
     const RoleIcon = p.role === "tank" ? Shield : p.role === "healer" ? Heart : Swords;
     return (
-      <span key={`${p.name}-${idx}`} className="wcl-party-chip" title={`${p.name} (${p.class} ${p.spec}) — ${p.ilvl} ilvl — ${formatNumberCompact(p.dps)} DPS`}>
+      <span key={`${p.name}-${idx}`} className="wcl-party-chip" title={`${p.name} (${p.class} ${p.spec})${p.ilvl ? ` — ${p.ilvl} ilvl` : ""} — ${formatNumberCompact(p.dps)} DPS`}>
         {specMeta ? (
           <img
             src={getWowheadIconUrl(specMeta.icon, "small")}
@@ -155,7 +155,7 @@ export function ExplorerView({ fights, onSelectFight }: ExplorerViewProps) {
           <RoleIcon size={12} color={color} />
         )}
         <span style={{ color, fontWeight: 600 }}>{p.name}</span>
-        {p.ilvl > 0 && <span className="wcl-dps-sub">{Math.round(p.ilvl)}</span>}
+        {p.ilvl && p.ilvl > 0 ? <span className="wcl-dps-sub">{Math.round(p.ilvl)}</span> : null}
       </span>
     );
   };

@@ -20,8 +20,12 @@ import {
   DUNGEON_BY_ID,
   formatDurationMs,
   formatNumberCompact,
+  getWclBossIconUrl,
   getWowheadIconUrl,
   LEGION_AFFIXES,
+  RAID_BOSS_BY_ID,
+  RAID_BY_ID,
+  RAID_DIFFICULTIES,
 } from "../data/legionConstants";
 import {
   analyzeWindow,
@@ -160,15 +164,21 @@ export function FightView({ fight, spellDict, onBack }: FightViewProps) {
 
   useWowheadTooltips([fight.fight_uid, ctx]);
 
-  const dungeon = DUNGEON_BY_ID[fight.encounter_id];
-  const timer = getDungeonTimerSummary(fight.encounter_id, fight.duration_ms);
+  const isRaid =
+    fight.content_type === "raid" || (fight.keystone_level === 0 && (fight.difficulty || 0) > 0);
+  const dungeon = !isRaid ? DUNGEON_BY_ID[fight.encounter_id] : undefined;
+  const raidBoss = isRaid ? RAID_BOSS_BY_ID[fight.encounter_id] : undefined;
+  const raidMeta = isRaid ? RAID_BY_ID[fight.zone_id || raidBoss?.zoneId || 0] : undefined;
+  const diffMeta = isRaid ? RAID_DIFFICULTIES[fight.difficulty || 0] : undefined;
+  const timer = !isRaid ? getDungeonTimerSummary(fight.encounter_id, fight.duration_ms) : null;
+  const backLabel = isRaid ? "Raid Rankings" : "M+ Rankings";
 
   if (error) {
     return (
       <div className="wcl-fight-shell">
         <button className="wcl-btn" onClick={onBack}>
           <ArrowLeft size={14} />
-          Back to Rankings
+          Back to {backLabel}
         </button>
         <div className="wcl-error-banner">
           <strong>Unable to load fight archive:</strong> {error}
@@ -189,15 +199,19 @@ export function FightView({ fight, spellDict, onBack }: FightViewProps) {
           ? `Downloading .wclf archive (${(progress.loadedBytes / 1024).toFixed(0)} / ${(progress.totalBytes / 1024).toFixed(0)} KB)...`
           : "Decompressing XZ/MessagePack combat events...";
 
+    const titleText = isRaid
+      ? `${raidBoss?.name || fight.encounter_slug}${diffMeta ? ` (${diffMeta.name})` : ""}`
+      : `${dungeon?.name || fight.encounter_slug} +${fight.keystone_level}`;
+
     return (
       <div className="wcl-fight-shell">
         <button className="wcl-btn" onClick={onBack}>
           <ArrowLeft size={14} />
-          Back to Rankings
+          Back to {backLabel}
         </button>
         <div className="wcl-loading-box">
           <h3 style={{ margin: "0 0 6px", color: "var(--wcl-gold)" }}>
-            Loading {dungeon?.name || fight.encounter_slug} +{fight.keystone_level}
+            Loading {titleText}
           </h3>
           <div style={{ color: "var(--wcl-muted)", fontSize: 12.5 }}>{phaseLabel}</div>
           <div className="wcl-progress-track">
@@ -230,45 +244,86 @@ export function FightView({ fight, spellDict, onBack }: FightViewProps) {
         <div className="wcl-report-title">
           <button className="wcl-btn" onClick={onBack} style={{ marginRight: 4 }}>
             <ArrowLeft size={14} />
-            Rankings
+            {backLabel}
           </button>
 
-          {dungeon && (
-            <img src={getWowheadIconUrl(dungeon.icon, "medium")} alt="" className="wcl-icon-lg" style={{ borderRadius: 4, border: "1px solid var(--wcl-gold)" }} />
+          {isRaid ? (
+            <img
+              src={getWclBossIconUrl(fight.encounter_id)}
+              alt=""
+              className="wcl-icon-lg"
+              style={{ borderRadius: 4, border: "1px solid var(--wcl-gold)" }}
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = getWowheadIconUrl("inv_misc_questionmark", "medium");
+              }}
+            />
+          ) : (
+            dungeon && (
+              <img src={getWowheadIconUrl(dungeon.icon, "medium")} alt="" className="wcl-icon-lg" style={{ borderRadius: 4, border: "1px solid var(--wcl-gold)" }} />
+            )
           )}
 
-          <span>{dungeon?.name || fight.encounter_slug}</span>
+          <span>
+            {isRaid
+              ? `${raidBoss?.name || fight.encounter_slug}${raidMeta ? ` · ${raidMeta.name}` : ""}`
+              : dungeon?.name || fight.encounter_slug}
+          </span>
 
-          <span className="wcl-key-badge wcl-key-high">+{fight.keystone_level}</span>
-          {timer.stars > 0 && <span className="wcl-stars">{"★".repeat(timer.stars)}</span>}
+          {isRaid ? (
+            <>
+              <span
+                className="wcl-diff-badge"
+                style={{
+                  color: diffMeta?.color || "#cbd5e1",
+                  borderColor: `${diffMeta?.color || "#64748b"}66`,
+                  background: `${diffMeta?.color || "#64748b"}18`,
+                  fontSize: 12,
+                  padding: "2px 8px",
+                }}
+              >
+                {diffMeta?.name || `Diff ${fight.difficulty}`}
+              </span>
+              <span className="wcl-badge" style={{ background: "#181e2c", color: "var(--wcl-muted)", border: "1px solid var(--wcl-border-strong)" }}>
+                {ctx.playerProfiles.length} Players
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="wcl-key-badge wcl-key-high">+{fight.keystone_level}</span>
+              {timer && timer.stars > 0 && <span className="wcl-stars">{"★".repeat(timer.stars)}</span>}
+            </>
+          )}
 
           <span style={{ color: "var(--wcl-muted)", fontSize: 13, fontWeight: 500 }}>
             {formatDurationMs(fight.duration_ms)}
           </span>
 
-          <div style={{ display: "inline-flex", gap: 4 }}>
-            {fight.affixes.map((afId) => {
-              const af = LEGION_AFFIXES[afId];
-              if (!af) return null;
-              return (
-                <a
-                  key={afId}
-                  href={`https://www.wowhead.com/affix=${afId}`}
-                  data-wowhead={`affix=${afId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={`${af.name}: ${af.description}`}
-                >
-                  <img src={getWowheadIconUrl(af.icon, "small")} alt={af.name} className="wcl-icon" />
-                </a>
-              );
-            })}
-          </div>
+          {!isRaid && (
+            <div style={{ display: "inline-flex", gap: 4 }}>
+              {fight.affixes.map((afId) => {
+                const af = LEGION_AFFIXES[afId];
+                if (!af) return null;
+                return (
+                  <a
+                    key={afId}
+                    href={`https://www.wowhead.com/affix=${afId}`}
+                    data-wowhead={`affix=${afId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={`${af.name}: ${af.description}`}
+                  >
+                    <img src={getWowheadIconUrl(af.icon, "small")} alt={af.name} className="wcl-icon" />
+                  </a>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 12, color: "var(--wcl-muted)" }}>
           <span>
-            Party DPS: <strong style={{ color: "var(--wcl-blue)" }}>{formatNumberCompact(analysis.damageDone.perSec)}</strong>
+            {isRaid ? "Raid DPS" : "Party DPS"}:{" "}
+            <strong style={{ color: "var(--wcl-blue)" }}>{formatNumberCompact(analysis.damageDone.perSec)}</strong>
           </span>
           <span>
             Report: <code style={{ color: "#e2e8f0" }}>{fight.report_code}#{fight.fight_id}</code>

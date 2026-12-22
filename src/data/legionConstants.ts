@@ -292,6 +292,141 @@ export function formatNumberCompact(num: number): string {
   return Math.round(num).toLocaleString();
 }
 
+export interface RaidBossMeta {
+  id: number;
+  slug: string;
+  name: string;
+}
+
+export interface LegionRaidMeta {
+  zoneId: number;
+  slug: string;
+  name: string;
+  shortName: string;
+  patch: string;
+  bosses: RaidBossMeta[];
+}
+
+export const LEGION_RAIDS: LegionRaidMeta[] = [
+  {
+    zoneId: 17,
+    slug: "antorus-the-burning-throne",
+    name: "Antorus, the Burning Throne",
+    shortName: "ABT",
+    patch: "7.3",
+    bosses: [
+      { id: 2076, slug: "garothi-worldbreaker", name: "Garothi Worldbreaker" },
+      { id: 2074, slug: "felhounds-of-sargeras", name: "Felhounds of Sargeras" },
+      { id: 2070, slug: "antoran-high-command", name: "Antoran High Command" },
+      { id: 2064, slug: "portal-keeper-hasabel", name: "Portal Keeper Hasabel" },
+      { id: 2075, slug: "eonar-the-life-binder", name: "Eonar the Life-Binder" },
+      { id: 2082, slug: "imonar-the-soulhunter", name: "Imonar the Soulhunter" },
+      { id: 2088, slug: "kin-garoth", name: "Kin'garoth" },
+      { id: 2069, slug: "varimathras", name: "Varimathras" },
+      { id: 2073, slug: "the-coven-of-shivarra", name: "The Coven of Shivarra" },
+      { id: 2063, slug: "aggramar", name: "Aggramar" },
+      { id: 2092, slug: "argus-the-unmaker", name: "Argus the Unmaker" },
+    ],
+  },
+  {
+    zoneId: 13,
+    slug: "tomb-of-sargeras",
+    name: "Tomb of Sargeras",
+    shortName: "TOS",
+    patch: "7.2",
+    bosses: [
+      { id: 2032, slug: "goroth", name: "Goroth" },
+      { id: 2048, slug: "demonic-inquisition", name: "Demonic Inquisition" },
+      { id: 2036, slug: "harjatan", name: "Harjatan" },
+      { id: 2037, slug: "mistress-sasszine", name: "Mistress Sassz'ine" },
+      { id: 2050, slug: "sisters-of-the-moon", name: "Sisters of the Moon" },
+      { id: 2054, slug: "the-desolate-host", name: "The Desolate Host" },
+      { id: 2052, slug: "maiden-of-vigilance", name: "Maiden of Vigilance" },
+      { id: 2038, slug: "fallen-avatar", name: "Fallen Avatar" },
+      { id: 2051, slug: "kiljaeden", name: "Kil'jaeden" },
+    ],
+  },
+  {
+    zoneId: 11,
+    slug: "the-nighthold",
+    name: "The Nighthold",
+    shortName: "NH",
+    patch: "7.1",
+    bosses: [
+      { id: 1849, slug: "skorpyron", name: "Skorpyron" },
+      { id: 1865, slug: "chronomatic-anomaly", name: "Chronomatic Anomaly" },
+      { id: 1867, slug: "trilliax", name: "Trilliax" },
+      { id: 1871, slug: "spellblade-aluriel", name: "Spellblade Aluriel" },
+      { id: 1862, slug: "tichondrius", name: "Tichondrius" },
+      { id: 1842, slug: "krosus", name: "Krosus" },
+      { id: 1886, slug: "high-botanist-telarn", name: "High Botanist Tel'arn" },
+      { id: 1863, slug: "star-augur-etraeus", name: "Star Augur Etraeus" },
+      { id: 1872, slug: "grand-magistrix-elisande", name: "Grand Magistrix Elisande" },
+      { id: 1866, slug: "guldan", name: "Gul'dan" },
+    ],
+  },
+  {
+    zoneId: 12,
+    slug: "trial-of-valor",
+    name: "Trial of Valor",
+    shortName: "TOV",
+    patch: "7.1",
+    bosses: [
+      { id: 1958, slug: "odyn", name: "Odyn" },
+      { id: 1962, slug: "guarm", name: "Guarm" },
+      { id: 2008, slug: "helya", name: "Helya" },
+    ],
+  },
+  {
+    zoneId: 10,
+    slug: "emerald-nightmare",
+    name: "The Emerald Nightmare",
+    shortName: "EN",
+    patch: "7.0",
+    bosses: [
+      { id: 1853, slug: "nythendra", name: "Nythendra" },
+      { id: 1876, slug: "elerethe-renferal", name: "Elerethe Renferal" },
+      { id: 1873, slug: "ilgynoth-heart-of-corruption", name: "Il'gynoth, Heart of Corruption" },
+      { id: 1841, slug: "ursoc", name: "Ursoc" },
+      { id: 1854, slug: "dragons-of-nightmare", name: "Dragons of Nightmare" },
+      { id: 1877, slug: "cenarius", name: "Cenarius" },
+      { id: 1864, slug: "xavius", name: "Xavius" },
+    ],
+  },
+];
+
+export const RAID_BY_ID: Record<number, LegionRaidMeta> = Object.fromEntries(
+  LEGION_RAIDS.map((r) => [r.zoneId, r])
+);
+
+export const RAID_BOSS_BY_ID: Record<number, RaidBossMeta & { zoneId: number; raidName: string }> = Object.fromEntries(
+  LEGION_RAIDS.flatMap((r) =>
+    r.bosses.map((b) => [b.id, { ...b, zoneId: r.zoneId, raidName: r.name }])
+  )
+);
+
+export interface RaidDifficultyMeta {
+  id: number;
+  name: string;
+  shortName: string;
+  color: string;
+}
+
+export const RAID_DIFFICULTIES: Record<number, RaidDifficultyMeta> = {
+  5: { id: 5, name: "Mythic", shortName: "M", color: "#ff8000" },
+  4: { id: 4, name: "Heroic", shortName: "H", color: "#a335ee" },
+  3: { id: 3, name: "Normal", shortName: "N", color: "#1eff00" },
+  1: { id: 1, name: "LFR", shortName: "LFR", color: "#60a5fa" },
+};
+
+export function getWclZoneIconUrl(zoneId: number): string {
+  return `https://assets.rpglogs.com/img/warcraft/zones/zone-${zoneId}.png`;
+}
+
+export function getWclBossIconUrl(bossId: number): string {
+  return `https://assets.rpglogs.com/img/warcraft/bosses/${bossId}-icon.jpg`;
+}
+
 export function getKeyMedalStars(durationMs: number, dungeonId: number): number {
   const meta = DUNGEON_BY_ID[dungeonId];
   if (!meta) return 1;

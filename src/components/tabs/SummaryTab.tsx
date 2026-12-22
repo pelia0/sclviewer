@@ -29,6 +29,9 @@ export function SummaryTab({ ctx, analysis, selectedPlayerId, onSelectPlayer }: 
   const maxHeal = Math.max(1, ...analysis.healingDone.byActor.map((r) => r.total));
   const maxDtps = Math.max(1, ...analysis.damageTaken.byActor.map((r) => r.total));
 
+  const isRaidRoster = ctx.playerProfiles.length > 6;
+  const meterRowsLimit = isRaidRoster ? 8 : 5;
+
   const renderMiniMeter = (
     title: string,
     rows: Array<{ actorId: number; name: string; color: string; total: number; perSec: number }>,
@@ -37,7 +40,8 @@ export function SummaryTab({ ctx, analysis, selectedPlayerId, onSelectPlayer }: 
   ) => (
     <div className="wcl-card" style={{ marginBottom: 0 }}>
       <div className="wcl-card-title">{title}</div>
-      {rows.slice(0, 5).map((r) => {
+      <div style={isRaidRoster ? { maxHeight: 212, overflowY: "auto" } : undefined}>
+      {rows.slice(0, meterRowsLimit).map((r) => {
         const pct = Math.max(2, (r.total / maxVal) * 100);
         return (
           <div
@@ -87,6 +91,7 @@ export function SummaryTab({ ctx, analysis, selectedPlayerId, onSelectPlayer }: 
           </div>
         );
       })}
+      </div>
     </div>
   );
 
@@ -117,8 +122,8 @@ export function SummaryTab({ ctx, analysis, selectedPlayerId, onSelectPlayer }: 
               0 friendly deaths in selected window!
             </div>
           ) : (
-            <div style={{ maxHeight: 132, overflowY: "auto" }}>
-              {analysis.deaths.friendly.slice(0, 6).map((d) => (
+            <div style={{ maxHeight: isRaidRoster ? 212 : 132, overflowY: "auto" }}>
+              {analysis.deaths.friendly.slice(0, isRaidRoster ? 12 : 6).map((d) => (
                 <div
                   key={d.id}
                   style={{
